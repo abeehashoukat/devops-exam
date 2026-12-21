@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Release Manager</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1 id="title">Release Manager</h1>
+      <p id="server-info" class="muted">Connecting to server…</p>
+    </header>
+
+    <nav>
+      <button data-tab="tasks">Tasks</button>
+      <button data-tab="dashboard">Dashboard</button>
+      <button data-tab="projects">Projects</button>
+      <button data-tab="members">Team</button>
+    </nav>
+    <p id="stats"></p>
+    <progress id="progress" max="1" value="0"></progress>
+
+    <section id="tasks">
+    <form id="task-form" autocomplete="off">
+      <input id="task-input" type="text" maxlength="200"
+             placeholder="What needs to ship?" aria-label="New task" required>
+      <input id="owner-input" maxlength="50" placeholder="Owner" list="members-list">
+      <input id="due-input" type="date" aria-label="Due date">
+      <input id="release-input" maxlength="50" placeholder="Project (v1.0)" list="projects-list">
+      <datalist id="members-list"></datalist><datalist id="projects-list"></datalist>
+      <select id="priority-input" aria-label="Priority"><option>low</option><option selected>medium</option><option>high</option></select>
+      <button id="add-btn" type="submit">Add task</button>
+    </form>
+
+    <div class="filters">
+      <input id="search" placeholder="Search title, owner or release">
+      <select id="filter" aria-label="Status"><option value="all">All</option><option value="open">Open</option><option value="done">Done</option></select>
+    </div>
+    <p id="message" class="muted" role="status"></p>
+    <ul id="task-list"></ul>
+    <p id="empty" class="muted" hidden>Nothing here yet. Add your first task above.</p>
+</section>
+    <section id="dashboard" hidden><h2>Progress by project</h2><div id="project-progress"></div><h2>Overdue tasks</h2><ul id="overdue"></ul></section>
+    <section id="projects" hidden>
+      <form class="item-form" data-table="projects"><input name="name" placeholder="Project name" required><input name="info" placeholder="Description"><button>Add project</button></form>
+      <ul id="projects-items"></ul>
+    </section>
+    <section id="members" hidden>
+      <form class="item-form" data-table="members"><input name="name" placeholder="Member name" required><input name="info" placeholder="Role"><button>Add member</button></form>
+      <ul id="members-items"></ul>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

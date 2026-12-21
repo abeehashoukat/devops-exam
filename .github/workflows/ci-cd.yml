@@ -1,0 +1,41 @@
+name: CI-CD
+on:
+  push: {branches: [main]}
+  pull_request: {branches: [main]}
+env:
+  DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USERNAME || 'local' }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -r backend/requirements.txt pytest
+      - run: pytest tests/test_api.py -v
+  push:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "$DOCKERHUB_USER" --password-stdin
+      - run: docker compose build && docker compose push
+  deploy:
+    needs: push
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with: {config: k8s/kind-config.yaml, cluster_name: exam}
+      - run: |
+          sed "s/DOCKERHUB_USER/$DOCKERHUB_USER/" k8s/app.yaml | kubectl apply -f -
+          kubectl rollout status deploy/database --timeout=180s
+          kubectl rollout status deploy/backend --timeout=180s
+          kubectl rollout status deploy/frontend --timeout=180s
+          kubectl get pods,svc
+      - run: pip install -r tests/requirements.txt && python tests/test_app.py http://localhost:30080 --headless

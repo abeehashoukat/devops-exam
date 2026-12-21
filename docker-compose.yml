@@ -1,0 +1,52 @@
+# Development / exam demo: builds all three images from source.
+services:
+  frontend:
+    build: ./frontend
+    image: ${DOCKERHUB_USER}/exam-frontend:1.1
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: always
+    networks: [appnet]
+
+  backend:
+    build: ./backend
+    image: ${DOCKERHUB_USER}/exam-backend:1.1
+    environment:
+      DB_HOST: database
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASS: ${POSTGRES_PASSWORD}
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/health')"]
+      interval: 5s
+      retries: 12
+    restart: always
+    networks: [appnet]
+
+  database:
+    build: ./database
+    image: ${DOCKERHUB_USER}/exam-database:1.1
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data      # named volume = persistence
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      retries: 12
+    restart: always
+    networks: [appnet]
+
+volumes:
+  pgdata:
+
+networks:
+  appnet:
